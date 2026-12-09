@@ -27,4 +27,11 @@ class StickMathTest {
         assertEquals(Btn.DPAD_RIGHT or Btn.DPAD_UP, StickMath.dpadDirection(10f, -10f, 1f))
         assertEquals(0, StickMath.dpadDirection(0.5f, 0f, 1f))
     }
+
+    @Test
+    fun triggerCurveKeepsEndsFixed() {
+        assertEquals(0f, StickMath.triggerCurve(0f, 1.5f), 0.0001f)
+        assertEquals(1f, StickMath.triggerCurve(1f, 1.5f), 0.0001f)
+        assertEquals(0.25f, StickMath.triggerCurve(0.5f, 2f), 0.0001f)
+    }
 }
