@@ -23,6 +23,16 @@ object Btn {
     const val DPAD_DOWN = 1 shl 15
     const val DPAD_LEFT = 1 shl 16
     const val DPAD_RIGHT = 1 shl 17
+    const val TPAD_LEFT = 1 shl 18
+    const val TPAD_RIGHT = 1 shl 19
+}
+
+object Swipe {
+    const val NONE = 0
+    const val LEFT = 1
+    const val RIGHT = 2
+    const val UP = 3
+    const val DOWN = 4
 }
 
 /**
@@ -37,11 +47,38 @@ class ControllerState {
     var ry: Float = 0f
     var l2: Float = 0f
     var r2: Float = 0f
+
+    // touchpad (finger positions normalized 0..1 inside the pad)
+    var t1Active = false
+    var t1x = 0f
+    var t1y = 0f
+    var t2Active = false
+    var t2x = 0f
+    var t2y = 0f
+    var tpadDx = 0f      // cursor movement since last report, in pixels
+    var tpadDy = 0f
+    var scrollDy = 0f    // two-finger scroll since last report
+    var pinch = 0f       // two-finger distance change since last report
+    var swipe = Swipe.NONE
+
+    // motion (raw sensor values in device axes; filled only while a motion mode is on)
+    var gyroX = 0f
+    var gyroY = 0f
+    var gyroZ = 0f
+    var accelX = 0f
+    var accelY = 0f
+    var accelZ = 0f
+
+    var player = 1
+    var lightColor = 0xFF0070D1.toInt()
 }
 
 enum class StickCurve { LINEAR, EXPONENTIAL }
 
 object StickMath {
+
+    /** Trigger response curve. gamma 1 = linear, above 1 = softer start. */
+    fun triggerCurve(raw: Float, gamma: Float): Float = raw.coerceIn(0f, 1f).pow(gamma)
 
     /** Takes raw displacement 0..1 and returns shaped magnitude 0..1 after deadzone and curve. */
     fun shape(raw: Float, deadzone: Float, curve: StickCurve, exponent: Float = 2f): Float {
