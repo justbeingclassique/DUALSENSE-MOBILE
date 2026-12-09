@@ -12,6 +12,9 @@ class MainActivity : Activity() {
 
     private lateinit var controller: ControllerView
     private lateinit var haptics: HapticEngine
+    private lateinit var motion: MotionEngine
+    private lateinit var settings: Settings
+    private lateinit var menu: SettingsMenu
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -25,11 +28,39 @@ class MainActivity : Activity() {
             window.attributes = lp
         }
 
+        settings = Settings(this)
         haptics = HapticEngine(this)
+        motion = MotionEngine(this)
         controller = ControllerView(this)
         controller.haptics = haptics
+
+        motion.listener = MotionEngine.Listener { gx, gy, gz, ax, ay, az ->
+            controller.handleMotion(gx, gy, gz, ax, ay, az)
+        }
+        controller.onLightModeTap = { settings.lightMode = it }
+        controller.onPlayerTap = { settings.player = it }
+
+        menu = SettingsMenu(
+            this, settings, motion.hasGyro, motion.hasAccel,
+            { applyAll() },
+            { controller.calibrateMotion() }
+        )
+        controller.onMenuRequested = { menu.show() }
+
         setContentView(controller)
+        applyAll()
         hideSystemBars()
+    }
+
+    private fun applyAll() {
+        controller.applySettings(settings)
+        val mode = settings.gyroMode
+        motion.configure(mode == 1 || mode == 2, mode == 3)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        motion.start()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -39,6 +70,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        motion.stop()
         controller.releaseAll()
         haptics.cancel()
     }
